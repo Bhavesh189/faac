@@ -868,8 +868,12 @@ int main(int argc, char *argv[])
     if (optind < argc)
     {
         opts.input_filename = argv[optind];
-        if ((argc - optind) > 1 && aacFileNameGiven)
-            dieMessage = "Cannot encode several input files to one output file.\n";
+        /* Only the first input is encoded; refuse the rest instead of
+           silently ignoring them and reporting success. */
+        if ((argc - optind) > 1)
+            dieMessage = aacFileNameGiven
+                ? "Cannot encode several input files to one output file.\n"
+                : "Cannot encode several input files at once; give one input file per run.\n";
     }
     else
     {

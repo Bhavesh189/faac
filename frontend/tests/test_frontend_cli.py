@@ -1439,6 +1439,12 @@ def run_same_file(t, d):
     check(r.returncode == 1 and r.stderr and slurp(os.path.join(w, "in.wav")) == original,
           "FAAC refuses to encode over its input and leaves it untouched")
 
+    shutil_copy(os.path.join(d, "s.wav"), os.path.join(w, "extra1.wav"))
+    shutil_copy(os.path.join(d, "s.wav"), os.path.join(w, "extra2.wav"))
+    r = t.run(t.faac, ["-v0", "--overwrite", "extra1.wav", "extra2.wav"], w)
+    check(r.returncode == 1 and b"several input files" in r.stderr and no_output(w, "extra1.m4a"),
+          "FAAC refuses several input files instead of silently ignoring all but the first")
+
     original = slurp(os.path.join(w, "in.aac"))
     r = t.run(t.faad, ["-q", "--overwrite", "-o", "in.aac", "in.aac"], w)
     check(r.returncode == 1 and r.stderr and slurp(os.path.join(w, "in.aac")) == original,

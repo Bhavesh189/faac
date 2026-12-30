@@ -76,7 +76,9 @@ bool add_custom_tag_to_options(encode_options_t *opts, const char *name, const c
 
     if (opts->custom_tag_count >= opts->custom_tag_cap)
     {
-        uint16_t new_cap = opts->custom_tag_cap ? (uint16_t)(opts->custom_tag_cap * 2) : 4;
+        if (opts->custom_tag_cap > UINT32_MAX / 2)
+            return false;
+        uint32_t new_cap = opts->custom_tag_cap ? opts->custom_tag_cap * 2 : 4;
         custom_tag_t *tmp = realloc(opts->custom_tags, (size_t)new_cap * sizeof(custom_tag_t));
         if (!tmp)
             return false;

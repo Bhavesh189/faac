@@ -121,6 +121,17 @@ static int test_options(void)
     free_encode_options(&opts);
     CHECK(opts.custom_tags == NULL && opts.custom_tag_count == 0 && opts.custom_tag_cap == 0);
     free_encode_options(&opts);
+
+    /* Past 32768 tags the capacity doubling must not wrap: with a 16-bit
+       cap it wrapped to 0, realloc(ptr, 0) freed the array, and the next
+       tag was written into freed memory. */
+    for (int i = 0; i < 40000; i++)
+        CHECK(add_custom_tag_to_options(&opts, "key", "value"));
+    CHECK(opts.custom_tag_count == 40000);
+    CHECK(opts.custom_tag_cap >= opts.custom_tag_count);
+    CHECK(!strcmp(opts.custom_tags[39999].name, "key"));
+    free_encode_options(&opts);
+    CHECK(opts.custom_tags == NULL && opts.custom_tag_count == 0 && opts.custom_tag_cap == 0);
     return 0;
 }
 

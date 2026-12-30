@@ -104,8 +104,8 @@ typedef struct {
     uint64_t art_size;
 
     custom_tag_t *custom_tags;
-    uint16_t custom_tag_count;
-    uint16_t custom_tag_cap;
+    uint32_t custom_tag_count;
+    uint32_t custom_tag_cap;
 
     uint8_t verbose;
 } encode_options_t;

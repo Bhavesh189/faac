@@ -164,12 +164,71 @@ static int test_session(const char *input, const char *output)
     return 0;
 }
 
+static int file_contains(const char *path, const char *needle)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    size_t needle_len = strlen(needle);
+    size_t matched = 0;
+    int c;
+    while ((c = fgetc(f)) != EOF) {
+        matched = (c == needle[matched]) ? matched + 1 : (c == needle[0]);
+        if (matched == needle_len) {
+            fclose(f);
+            return 1;
+        }
+    }
+    fclose(f);
+    return 0;
+}
+
+/* A second MP4 encode in the same process must not inherit the first
+   one's named tags: finalize_mp4() frees its tag strings after
+   mp4_finish(), so a stale pointer is a use-after-free, and the track
+   numbers would leak into a file that never asked for them. */
+static int test_second_mp4_session(const char *input, const char *output)
+{
+    char first[1024], second[1024];
+    snprintf(first, sizeof(first), "%s.1.m4a", output);
+    snprintf(second, sizeof(second), "%s.2.m4a", output);
+
+    encode_options_t opts;
+    init_encode_options(&opts);
+    opts.input_filename = input;
+    opts.output_filename = first;
+    opts.container_mp4 = true;
+    opts.overwrite = true;
+    opts.verbose = 0;
+    opts.metadata.artist = "FirstSessionArtist";
+    opts.metadata.track = 7;
+    opts.metadata.ntracks = 9;
+    CHECK(run_encoding_session(&opts, NULL, NULL) == ENCODE_SUCCESS);
+    free_encode_options(&opts);
+    CHECK(file_contains(first, "FirstSessionArtist"));
+
+    init_encode_options(&opts);
+    opts.input_filename = input;
+    opts.output_filename = second;
+    opts.container_mp4 = true;
+    opts.overwrite = true;
+    opts.verbose = 0;
+    opts.encoder_info = false;
+    CHECK(run_encoding_session(&opts, NULL, NULL) == ENCODE_SUCCESS);
+    free_encode_options(&opts);
+    CHECK(!file_contains(second, "FirstSessionArtist"));
+
+    remove(first);
+    remove(second);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 3) return 2;
     if (test_options()) return 1;
     if (!make_wav(argv[1])) return 1;
     if (test_session(argv[1], argv[2])) return 1;
+    if (test_second_mp4_session(argv[1], argv[2])) return 1;
     remove(argv[1]);
     remove(argv[2]);
     return 0;

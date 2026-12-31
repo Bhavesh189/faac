@@ -6,7 +6,7 @@ Unreleased
 	* libfaad built for fewer channels keeps the layout of a frame while it is
 	  mixed down. A crafted file could make it read out of bounds
 
-	[ Bhavesh ]
+	[ Bhavesh189 ]
 	* faac refuses several input files. Without -o it encoded only the first
 	  one and reported success
 	* faac no longer crashes with more than 32768 --tag options

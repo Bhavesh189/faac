@@ -315,12 +315,8 @@ int mp4_finish(void) {
    this muxer across encodes would need to re-add custom tags after each
    mp4_close() -- they don't survive it.
 
-   The named metadata is borrowed, not copied: the caller frees its tag
-   strings once mp4_finish() returns, and only re-sets the fields the next
-   encode actually has. Clear every borrowed pointer (and the track/disc/
-   compilation values that go with them) here, or a second encode in the
-   same process reads the first one's freed tags in mp4_finish() and
-   writes its track numbers into a file that never asked for them. */
+   The named metadata is borrowed: the caller frees it after mp4_finish(),
+   and the next file may not set every field. */
 int mp4_close(void) {
     reset_write_state();
     for (uint32_t i = 0; i < g_mp4.customcnt; i++) {
